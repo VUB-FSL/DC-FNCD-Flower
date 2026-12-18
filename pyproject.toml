@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dc-fncd-flower"
+version = "1.0.0"
+description = "DC-FNCD (federated nonlinear causal discovery, Guo et al., KDD '26) with Flower"
+dependencies = [
+    # Pinned: all results and tests were produced with Flower 1.29.0
+    "flwr[simulation]==1.29.0",
+    "numpy>=1.24.0",
+    "scipy>=1.7.0",          # data generator (generate.py)
+    "networkx>=2.6",         # data generator (random DAGs)
+    "scikit-learn>=1.0",     # KNN residuals on the clients
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["dc_fncd"]
+
+[tool.flwr.app]
+publisher = "vub-fsl"
+
+[tool.flwr.app.components]
+serverapp = "dc_fncd.server_app:app"
+clientapp = "dc_fncd.client_app:app"
+
+[tool.flwr.app.config]
+# ── Data / output ───────────────────────────────────────────────────────────
+data-dir   = ""     # folder with B_true.txt and client_<k>.txt (absolute path)
+output-dir = "."    # where B_est.txt and dc_fncd_result.txt are written
+
+# ── DC-FNCD (defaults = paper Table 2) ──────────────────────────────────────
+dc-alpha       = 0.05   # significance level
+max-k          = 3      # max conditioning-set size
+n-frequencies  = 100    # L
+n-neighbors    = 5      # k_nn for the KNN residuals
+n-permutations = 200    # B
+random-state   = 123    # seed for the frequencies (+ client index for the permutations)
+
+# ── Batch mode (all off = one round per test, like Guo's code) ──────────────
+dc-batch         = "none"  # none | parallel-c1 | parallel-c2
+dc-anm-batch     = false   # true = ANM tests of phase 2 and of phase 3 in one round each (variant B)
+dc-anm-one-round = false   # true = ANM of phases 2 and 3 in ONE round (variant B', needs dc-anm-batch = true)
+dc-marginal-cap  = 0       # > 0 = all marginal tests first, at most this many per round (variant A); 0 = off
